@@ -1,0 +1,6 @@
+# Development only: map extraction, tests, slides
+-r requirements.txt
+networkx==3.6.1
+osmnx==2.1.2
+pytest==9.2.0
+python-pptx==1.0.2

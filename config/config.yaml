@@ -1,0 +1,54 @@
+# All numeric values below are SIMULATION ASSUMPTIONS, not measured Cairo or Talabat statistics.
+study_area: {name: "6th of October City (Al-Hosary Square)", lat: 29.97256, lon: 30.94398, radius_m: 2000}
+speeds_kph:   # effective speeds including junction delay
+  motorway: 50
+  trunk: 45
+  primary: 35
+  secondary: 30
+  tertiary: 25
+  residential: 20
+  living_street: 15
+  unclassified: 20
+  service: 15
+  default: 20
+locations: {restaurants: 24, customers: 80, rider_starts: 12, seed: 7}
+sim:
+  n_riders: 6
+  capacity: 2
+  arrival_window_min: 120
+  horizon_min: 180            # undelivered orders at this time are "unserved"
+  demand_orders: {low: 30, medium: 45, high: 60}   # expected orders per 120 min (Poisson)
+  prep_min: [6, 16]           # uniform food preparation time
+  buffer_min: [8, 15]         # deadline = ready + direct travel + buffer
+  pickup_service_min: 2.0
+  dropoff_service_min: 2.0
+  traffic_multiplier: {normal: 1.0, peak: 1.4}
+  mixed_peak_window: [40, 90] # "mixed" traffic: peak multiplier inside this window
+  travel_noise_sigma: 0.2     # mean-one lognormal per leg
+reward:
+  w_fleet_min: 1.0
+  w_fleet_km: 0.5
+  w_late_min: 2.0
+  w_unserved: 30.0
+  train_scale: 0.1            # reward multiplier used only to condition DQN targets
+dqn:
+  reward_mode: committed     # realized | committed (training-time reward shaping)
+  total_timesteps: 150000
+  train_seeds: [0, 1, 2, 3, 4]
+  net_arch: [128, 128]
+  learning_rate: 0.0001
+  gamma: 0.90
+  buffer_size: 30000
+  batch_size: 64
+  learning_starts: 2000
+  train_freq: 4
+  target_update_interval: 1000
+  exploration_fraction: 0.35
+  exploration_final_eps: 0.05
+  eval_every: 10000
+seeds:            # three disjoint scenario-seed ranges
+  train_start: 1000000
+  validation: {start: 10000, count: 60}
+  test: {start: 20000, count: 100}
+greedy_grid: {max_added_min: [4, 6, 8, 10, 12, 15, 20], max_late_min: [0, 2, 5, 10, 20, 30, 60]}
+fleet_aware_grid: {idle: [0, 6, 8, 10, 12, 15], busy: [6, 10, 12, 15, 20, 30]}

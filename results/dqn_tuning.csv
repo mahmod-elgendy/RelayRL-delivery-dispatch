@@ -1,0 +1,5 @@
+variant,timesteps,best_val_cost,final_val_cost,road_data
+realized_g0.98,300000,2644.9,2819.6,osm
+realized_g0.90,300000,2500.8,2515.7,osm
+realized_g0.98_large,300000,2704.4,3052.6,osm
+realized_g0.90_large,300000,2525.0,2676.5,osm
