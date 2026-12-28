@@ -1,7 +1,7 @@
 # RelayRL
 
 **Adaptive dynamic order batching for last-mile food delivery in 6th of October City, Egypt.**
-DSAI 402 reinforcement-learning project, Scientist Track. Mahmoud Elgendy (202201483).
+DSAI 402 reinforcement-learning project, Scientist Track. Team 27 (RelayRL): Mahmoud Elgendy (202201483).
 
 > A research simulation. Orders, deadlines and traffic are generated. It is **not** connected to Talabat or live courier GPS.
 
@@ -10,6 +10,9 @@ DSAI 402 reinforcement-learning project, Scientist Track. Mahmoud Elgendy (20220
 ## Research question
 Can a reinforcement-learning agent learn *when* a busy rider should accept a second order before finishing the current
 delivery, lowering operating cost and late deliveries compared with dispatch rules?
+
+## Architecture
+![RelayRL architecture](docs/architecture.png)
 
 ## How it works
 1. An order arrives. A fixed heuristic picks the best busy rider as the **candidate**.
@@ -41,6 +44,10 @@ pip install -r requirements.txt
 streamlit run app.py --server.address localhost
 ```
 Open http://localhost:8501. The app loads the saved model and never trains.
+
+## Demo
+- **Windows:** double-click `start_demo.bat`, then open **Episode Replay** and press **▶ Play**.
+- **Backup with no setup:** open `docs/demo_animation.html` in any browser. It plays an example shift offline.
 
 ## Dashboard
 - **Dispatch Control Center:** inspect each batching decision, compare strategies, edit inputs in a sandbox.
@@ -87,13 +94,13 @@ After changing the map you must retrain and re-evaluate, or the model and result
 ## Docker
 CPU only. The default command serves the dashboard and prints the test-set evaluation to the log.
 ```bash
-docker build --platform linux/amd64 -t <dockerhub-user>/dsai402-2627-<team-name>:final .
-docker run --rm -p 8501:8501 <dockerhub-user>/dsai402-2627-<team-name>:final
+docker build --platform linux/amd64 -t mahmodgendy/dsai402-2627-relayrl:final .
+docker run --rm -p 8501:8501 mahmodgendy/dsai402-2627-relayrl:final
 ```
 Read-only run with a writable output folder (create `out` first; on Linux `chmod 777 out`):
 ```bash
 docker run --rm -p 8501:8501 --read-only --tmpfs /tmp:size=2g --cpus 4 --memory 8g \
-  -v "$PWD/out:/out" <dockerhub-user>/dsai402-2627-<team-name>:final
+  -v "$PWD/out:/out" mahmodgendy/dsai402-2627-relayrl:final
 ```
 
 ## Project layout

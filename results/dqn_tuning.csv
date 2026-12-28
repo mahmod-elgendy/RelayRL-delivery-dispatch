@@ -3,3 +3,7 @@ realized_g0.98,300000,2644.9,2819.6,osm
 realized_g0.90,300000,2500.8,2515.7,osm
 realized_g0.98_large,300000,2704.4,3052.6,osm
 realized_g0.90_large,300000,2525.0,2676.5,osm
+committed_g0.98,150000,2412.6,2478.3,osm
+committed_g0.90,150000,2430.9,2468.0,osm
+committed_g0.98_large,150000,2460.0,2539.7,osm
+committed_g0.90_large,150000,2420.4,2420.4,osm

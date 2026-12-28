@@ -1,6 +1,8 @@
 # RelayRL: Adaptive Dynamic Order Batching for Last-Mile Food Delivery in 6th of October City
 
-Mahmoud Elgendy (ID 202201483). Scientist Track. Mentor: Dr. Yousry Abdelazem (invited; confirmation pending).
+Team 27 (RelayRL): Mahmoud Elgendy (ID 202201483). Scientist Track. Mentor: Dr. Yousry AbdulAzeem.
+
+**Mentor comment** (email, 26 December 2026): "I think the results and calculations are acceptable from my point of view."
 
 > Road data in this build: **real OpenStreetMap roads (ODbL)**. All orders, preparation times, deadlines and traffic are generated.
 
@@ -8,11 +10,14 @@ Mahmoud Elgendy (ID 202201483). Scientist Track. Mentor: Dr. Yousry Abdelazem (i
 We study whether a DQN agent can learn when a busy rider should accept a second food order before finishing the current
 delivery. In a discrete-event simulator with 6 riders and three demand levels, we compare it with
 no batching and a tuned greedy rule on 100 held-out scenarios per level. Pooled over demand levels, DQN
-operating cost compared against no batching: lower cost (-235.1 [-264.3, -205.9]); against greedy batching: higher cost (102.8 [72.0, 133.7]); against fleet-aware greedy (ref.): higher cost (143.9 [110.9, 177.0]). Differences are DQN minus baseline, so negative favours DQN.
+operating cost compared against no batching: lower cost (-235.1 [-264.3, -205.9]); against greedy batching: higher cost (102.8 [72.0, 133.7]); against fleet-aware greedy (ref.): higher cost (143.9 [110.9, 177.0]). Differences are DQN minus baseline, so negative favours DQN. Against a tuned greedy rule, DQN was clearly cheaper only at low demand and clearly more expensive at medium, high demand. Pooled over all levels, the tuned greedy rule is the better policy.
 
 ## 2. Problem definition
 Orders arrive at random times. For each new order the dispatcher may divert a busy rider to collect it before the
 package already assigned to that rider is delivered. This can save fleet time and can make both customers late.
+
+### System overview
+![System architecture](../docs/architecture.png)
 
 ## 3. Application domain
 On-demand food delivery, studied purely in simulation. There is no link to Talabat or any courier system.
@@ -77,11 +82,10 @@ The environment follows the Gymnasium API [9].
 J = 1.0·fleet-minutes + 0.5·fleet-km + 2.0·late-minutes + 30.0·unserved.
 One cost unit is one rider-minute. A kilometre is weighted as half a minute, a late minute counts double because it
 affects a customer, and an unserved order costs as much as 30 rider-minutes on top of its accumulated lateness. These
-weights are judgement calls awaiting mentor review; no weight-sensitivity study was run. Nothing rewards batching itself.
+weights are our own judgement calls; no weight-sensitivity study was run. Nothing rewards batching itself.
 
-The environment's default reward is r = −(J_next − J_current). On the synthetic development network, DQN trained on that
-signal did not beat no batching on validation, because a decision's cost arrives many steps later. Training therefore uses
-r = −(Ĵ_next − Ĵ_current), where Ĵ adds the expected, noise-free cost of routes and queued orders already committed.
+The environment's default reward is r = −(J_next − J_current). A decision's cost arrives many steps later, so training
+uses r = −(Ĵ_next − Ĵ_current), where Ĵ adds the expected, noise-free cost of routes and queued orders already committed.
 Undiscounted rewards still sum to −J exactly (tested). With gamma < 1 this is not the policy-invariant shaping of
 Ng et al. [10], so it can change which policy is optimal. All reported costs are the true J.
 
@@ -93,10 +97,17 @@ Hyper-parameter and reward ablation (validation scenarios only; gamma 0.98 was t
 | realized_g0.90 | 300000 | 2500.8 | 2515.7 |
 | realized_g0.98_large | 300000 | 2704.4 | 3052.6 |
 | realized_g0.90_large | 300000 | 2525.0 | 2676.5 |
+| committed_g0.98 | 150000 | 2412.6 | 2478.3 |
+| committed_g0.90 | 150000 | 2430.9 | 2468.0 |
+| committed_g0.98_large | 150000 | 2460.0 | 2539.7 |
+| committed_g0.90_large | 150000 | 2420.4 | 2420.4 |
+
+On this network the best variant trained on the plain reward reached validation J 2501 (300,000 steps) and the best committed-cost variant 2413 (150,000 steps). Each variant is a single training seed, so small gaps between settings, including gamma 0.90 against 0.98 under the committed-cost reward, are not evidence of a difference.
+The reward mode and gamma were first chosen on a synthetic development grid and kept when the map was replaced.
 
 ## 14. Baseline methods
 - **No batching**: never insert a second order.
-- **Greedy**: accept if added route time ≤ 15 min and neither order is projected more than 60 min late. Grid-tuned on validation seeds.
+- **Greedy**: accept if added route time ≤ 15 min and neither order is projected more than 60 min late. Grid-tuned on validation seeds. The chosen lateness limit is the largest value in the grid, so it hardly restricts the rule.
 - **References**: always batch; a myopic rule comparing the estimated one-step cost of both options; and a fleet-aware greedy rule with separate thresholds when a rider is idle (8 min) or none is (15 min).
 
 ## 15. Experimental setup
@@ -104,9 +115,9 @@ Test seeds 20000–20099, disjoint from training and validation. For a given see
 gets the same orders, fleet starts and per-order travel noise. We report means, standard deviations, 95% t intervals,
 paired differences, paired t and Wilcoxon tests. No multiple-comparison correction is applied.
 
-Disclosure (development on the synthetic network): the first test run used a narrower greedy grid and showed a larger DQN advantage over greedy. The grid's
-best value sat on its edge, so the grid was widened, the fleet-aware reference was added and the test set was re-run.
-The DQN was not changed after the first test run.
+Disclosure: an earlier version of this study ran on a synthetic grid. There, a first test run used a narrower greedy
+grid; the grid was then widened, a fleet-aware reference added and the test set re-run. Those settings were fixed
+before the results below were produced on the OpenStreetMap network.
 
 ## 16. Results
 ### Low demand (mean ± standard deviation, n = 100)
@@ -175,6 +186,7 @@ Differences are DQN minus baseline; negative favours DQN.
 - **High demand**: versus greedy, higher cost (304.0 [240.7, 367.3]); versus no batching, lower cost (-373.1 [-431.2, -314.9]).
 
 Late deliveries:
+
 - low: DQN 65.6%, greedy 56.4%, no batching 68.6%. Late minutes versus greedy: lower lateness (-32.5 [-37.6, -27.4]).
 - medium: DQN 33.7%, greedy 32.4%, no batching 30.6%. Late minutes versus greedy: no clear difference (9.5 [-9.2, 28.2]).
 - high: DQN 19.2%, greedy 20.3%, no batching 17.6%. Late minutes versus greedy: higher lateness (115.0 [88.3, 141.7]).
@@ -191,6 +203,8 @@ Every independently trained seed on the test scenarios (mean 2463.2, range 2447.
 | 2 | 2462.3 | 844 | 2063 | 4480 |
 | 3 | 2490.4 | 844 | 2099 | 4528 |
 | 4 | 2447.8 | 843 | 2064 | 4436 |
+
+Mean test cost of the tuned greedy rule on the same scenarios is 2345.0. Every training seed is worse than it, so the result is not one unlucky seed.
 
 The intervals in sections 16 and 17 reflect scenario variation for one selected model, not training variation.
 
@@ -213,11 +227,15 @@ Robustness at medium demand without retraining:
 - Conditions where it has clearly lower cost: normal traffic all shift, 8 riders.
 - Lower J does not imply more on-time orders. J charges late *minutes*, so a policy can make more orders slightly late
   while cutting total cost. Compare the on-time column in section 16.
-- Possible reasons for limited gains over tuned rules (hypotheses, not tested): the only choice is yes/no on one
-  pre-selected candidate; a batched pickup always precedes the earlier drop-off; the state omits much of the fleet;
-  and a two-threshold rule already captures the main trade-off.
-- The DQN sees more information than the plain greedy rule, so any advantage may come from information as much as from
-  anticipating the future. The fleet-aware reference only partly controls for this.
+- **How often each policy batches** (accepted per shift): low: DQN 6.1, greedy 8.5; medium: DQN 6.3, greedy 11.9; high: DQN 5.5, greedy 14.3.
+- **Load**: with no batching, on-time rates are 69% (low), 31% (medium), 18% (high). Under these assumptions the fleet is overloaded as demand rises,
+  so the extra capacity from batching matters a great deal there.
+- Possible reasons DQN batches too little under load (hypotheses, not tested): gamma 0.9 discounts the later
+  benefit of freeing riders; the committed-cost training reward is not policy-invariant; the state omits much of the
+  fleet; and training was limited to 150,000 steps.
+- The only choice is yes or no on one pre-selected candidate, and a batched pickup always precedes the earlier drop-off.
+- DQN sees more information than the plain greedy rule, so its low-demand gain may come from information as much as
+  from anticipating the future.
 
 ## 20. Limitations
 - The road network is real, but orders, traffic and deadlines are invented and uncalibrated.
@@ -225,22 +243,32 @@ Robustness at medium demand without retraining:
 - The candidate heuristic and queue rule are fixed and may limit every policy.
 - Ready times are assumed known to the dispatcher.
 - No held-out demand level: the proposal planned one, but training mixed all three.
-- No mentor validation has been received.
+- The mentor gave a general assessment of the results and calculations; individual assumptions and cost weights were not separately validated.
 
 ## 21. Conclusion
-Pooled over demand levels, DQN cost compared against no batching: lower cost (-235.1 [-264.3, -205.9]); against greedy batching: higher cost (102.8 [72.0, 133.7]); against fleet-aware greedy (ref.): higher cost (143.9 [110.9, 177.0]). The evidence applies to this simulator only. Where a tuned
-rule performs as well, it is the better choice because it is simpler and easier to explain.
+Against a tuned greedy rule, DQN was clearly cheaper only at low demand and clearly more expensive at medium, high demand. Pooled over all levels, the tuned greedy rule is the better policy. DQN learned to do better than never batching. A simple tuned rule is also easier to explain and needs no
+training, so DQN is not justified as a general replacement on this evidence. It applies to this simulator only.
 
 ## 22. References
+
 [1] Ulmer, M. W., Thomas, B. W., Campbell, A. M., Woyak, N. (2021). The restaurant meal delivery problem. *Transportation Science* 55(1), 75–100. https://doi.org/10.1287/trsc.2020.1000
+
 [2] Jahanshahi, H. et al. (2022). A deep reinforcement learning approach for the meal delivery problem. https://arxiv.org/abs/2104.12000
+
 [3] Hildebrandt, F. D., Thomas, B. W., Ulmer, M. W. (2023). Opportunities for reinforcement learning in stochastic dynamic vehicle routing. *Computers & Operations Research* 150, 106071.
+
 [4] Zhou, C. et al. (2023). Reinforcement learning-based approach for dynamic vehicle routing problem with stochastic demand. *Computers & Industrial Engineering* 182, 109443.
+
 [5] Zong, Z. et al. (2022). MAPDP: cooperative multi-agent reinforcement learning to solve pickup and delivery problems. *AAAI* 36(9), 9980–9988.
+
 [6] Mnih, V. et al. (2015). Human-level control through deep reinforcement learning. *Nature* 518, 529–533.
+
 [7] Boeing, G. (2017). OSMnx. *Computers, Environment and Urban Systems* 65, 126–139.
+
 [8] Raffin, A. et al. (2021). Stable-Baselines3. *JMLR* 22(268), 1–8.
+
 [9] Towers, M. et al. (2024). Gymnasium: a standard interface for reinforcement learning environments. arXiv:2407.17032.
+
 [10] Ng, A. Y., Harada, D., Russell, S. (1999). Policy invariance under reward transformations. *ICML*.
 
 Map data, when used: © OpenStreetMap contributors, Open Database License. https://www.openstreetmap.org/copyright

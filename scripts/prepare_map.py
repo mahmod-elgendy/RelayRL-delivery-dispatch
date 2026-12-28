@@ -54,8 +54,6 @@ def synthetic_network(cfg):
 
 def osm_network(cfg, osm_file=None):
     import osmnx as ox
-    ox.settings.overpass_url = "https://overpass.private.coffee/api"
-    ox.settings.overpass_rate_limit = False
     a = cfg["study_area"]
     if osm_file:
         G = ox.graph_from_xml(osm_file, retain_all=True)

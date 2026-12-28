@@ -244,7 +244,7 @@ def research():
     st.write(f"Held-out evaluation: **{s['n_seeds']} paired scenarios per demand level** "
              f"(seeds {s['test_seeds'][0]}–{s['test_seeds'][1]}). Road data: **{s['data_source']}**. "
              f"Constraint violations: **{s['total_violations']}**.")
-    tabs = st.tabs(["Comparison", "Training", "Statistics", "Robustness", "Failure analysis"])
+    tabs = st.tabs(["Comparison", "Training", "Statistics", "Robustness", "Failure analysis", "Architecture"])
     df = pd.read_csv(RESULTS / "comparison.csv")
     with tabs[0]:
         metric = st.selectbox("Metric", list(METRICS), format_func=lambda k: METRICS[k][0])
@@ -280,6 +280,8 @@ def research():
             "DQN": v["cost"]["dqn"], "DQN − greedy": v["dqn_minus_greedy"]["mean"],
             "CI low": v["dqn_minus_greedy"]["ci_low"], "CI high": v["dqn_minus_greedy"]["ci_high"]}
             for k, v in s["robustness"].items()]).round(1), hide_index=True, width="stretch")
+    with tabs[5]:
+        st.image(str(ROOT / "docs" / "architecture.png"), width="stretch")
     with tabs[4]:
         wide = df.pivot_table(index=["demand", "seed"], columns="policy", values="cost")
         diff = (wide.dqn - wide.greedy).rename("DQN − greedy cost").reset_index()
